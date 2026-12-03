@@ -124,8 +124,8 @@ function grid(n, area) {
     for (let i = 0; i < n; i++) out.push({ x: Math.round(a.x + (i % cols) * (w + gap)), y: Math.round(a.y + Math.floor(i / cols) * (h + gap)), w: Math.round(w), h: Math.round(h) });
     return out;
 }
-function slotted(group, keys, style, o, subs) {
-    const rects = grid(keys.length), out = [].concat(...rects.map((r, i) => tile(group, 's' + i, r.x, r.y, r.w, r.h, keys[i], style, o, subs && subs[i])));
+function slotted(group, keys, style, o, subs, area) {
+    const rects = grid(keys.length, area), out = [].concat(...rects.map((r, i) => tile(group, 's' + i, r.x, r.y, r.w, r.h, keys[i], style, o, subs && subs[i])));
     if (ST.sep) {
         // hairlines between the tiles instead of boxes round them
         rects.forEach((r, i) => {
@@ -158,13 +158,44 @@ const consSub = (withUnit) => (d) => {
     return unit && more ? unit + '  ' + more : unit || more;
 };
 
+/*
+ * The tyre strip (o.tyres 'on'): the four tyres in the car's own order (front left, front right, rear left, rear right)
+ * in a row under the tiles; the pressure large with its unit, the temperature beside it. A tyre turns yellow or red
+ * with the readings' own warning levels (pressure too low, tyre too hot).
+ */
+const TYRES = [['FL', 'FRONT L'], ['FR', 'FRONT R'], ['RL', 'REAR L'], ['RR', 'REAR R']];
+const STRIP_H = 78, STRIP_GAP = 10;
+function tyreStrip(group, o, y, h) {
+    const gap = 12, w = (BODY.w - gap * 3) / 4, out = [];
+    TYRES.forEach((c, i) => {
+        const x = Math.round(BODY.x + i * (w + gap)), id = group + '.ty' + c[0], cw = Math.round(w);
+        const pv = (d) => view('tyreP' + c[0], d, o.units, o.warn), tv = (d) => view('tyreT' + c[0], d, o.units, o.warn);
+        const lvl = (d) => (pv(d).level === 'warn' || tv(d).level === 'warn' ? 'warn' : pv(d).level);
+        const acc = (t, d) => levelAccent(t, lvl(d));
+        if (ST.sep) {
+            // (the look without boxes: hairlines between the tyres and above them)
+            if (i > 0) out.push(hair(id + '.sv', group, x - 6, y + 6, 1, h - 12));
+            if (i === 0) out.push(hair(group + '.tyh', group, BODY.x + 10, y - 5, BODY.w - 20, 1));
+        } else out.push(card(id + '.card', group, x, y, cw, h));
+        out.push(label(id + '.lbl', group, x + 12, y + 6, Math.round(cw * 0.5), c[1], { h: 14 }));
+        out.push(text(id + '.t', group, x + Math.round(cw * 0.55), y + 5, Math.round(cw * 0.45) - 12, 20, (d) => (tv(d).value === null ? '--' : tv(d).text + '\u00b0C'), (t, d) => ({ color: [levelColour(t, tv(d).level), 1], glow: [acc(t, d), 0.2 * ST.glow] }), { align: 1 }));
+        out.push(text(id + '.p', group, x + 12, y + 30, Math.round(cw * 0.62), h - 36, (d) => pv(d).text, (t, d) => ({ color: [levelColour(t, lvl(d)), 1], glow: [acc(t, d), 0.3 * ST.glow] }), { align: 0 }));
+        out.push(text(id + '.pu', group, x + Math.round(cw * 0.6), y + h - 30, Math.round(cw * 0.4) - 12, 18, (d) => pv(d).unit, plain('dim'), { align: 1, tracking: 0.12 }));
+    });
+    return out;
+}
+
 const PAGES = {
     tiles: {
         title: 'LIVE DATA', needs: [],
         // the six tiles, as the settings pick them (a tile set to 'Nothing' leaves a gap-free grid of the rest)
         build: (o, g) => {
             const slots = (o.slots && o.slots.length ? o.slots : ['oil', 'coolant', 'gearbox', 'consumption', 'iat', 'outside']);
-            return slotted(g, slots, o.style, o, slots.map((k) => (k === 'consumption' ? consSub(o.style !== 'arc') : null)));
+            // with the tyre strip the tiles move up and shrink to leave its row at the bottom
+            const strip = o.tyres === 'on';
+            const area = strip ? { x: BODY.x, y: BODY.y - 8, w: BODY.w, h: BODY.h + 8 - STRIP_H - STRIP_GAP } : null;
+            const tiles = slotted(g, slots, o.style, o, slots.map((k) => (k === 'consumption' ? consSub(o.style !== 'arc') : null)), area);
+            return strip ? tiles.concat(tyreStrip(g, o, BODY.y + BODY.h - STRIP_H, STRIP_H)) : tiles;
         },
         needsOf: (o) => needsOf((o.slots && o.slots.length) ? o.slots : []),
     },

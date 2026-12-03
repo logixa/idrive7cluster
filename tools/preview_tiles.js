@@ -40,7 +40,7 @@ if (require.main === module) {
     const { pieces, palette } = require(path.join(APP, 'pages'));
     const client = new FakeClient();
     const units = a.units === 'metric' ? { temp: 'c', press: 'bar', speed: 'kmh', torque: 'nm' } : { temp: 'f', press: 'psi', speed: 'mph', torque: 'lbft' };
-    const o = { look: a.look, fit: a.fit, pages: ['tiles'], style: a.style, accent: a.accent, size: 'normal', units, warn: {}, slots: String(a.tiles).split(',') };
+    const o = { look: a.look, fit: a.fit, pages: ['tiles'], tyres: a.tyres, style: a.style, accent: a.accent, size: 'normal', units, warn: {}, slots: String(a.tiles).split(',') };
     const d = sample(a);
     const e = startCluster({ client, log: { info() {}, warn: (m) => console.error(m) }, target: 'map', contend: true,
         settleMs: 0, layout: () => ({ id: 'centre', pieces }), options: () => o,

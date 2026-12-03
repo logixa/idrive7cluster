@@ -175,6 +175,18 @@ const texts = (ps, d, t) => ps.filter((p) => p.kind === 'text').map((p) => (type
             slots.forEach((k) => assert(ts.indexOf(view(k, d, metric).short) >= 0, k + ' not named: ' + ts.join('|')));
         }
     });
+    await check('page: the tyre strip shows the four tyres under the tiles, and the tiles keep clear of it', () => {
+        const d = { tyrePFL: 2.48, tyrePFR: 2.5, tyrePRL: 2.62, tyrePRR: 2.6, tyreTFL: 24, tyreTFR: 25, tyreTRL: 27, tyreTRR: 26 };
+        ['native', 'modern'].forEach((look) => ['normal', 'large'].forEach((size) => {
+            const on = pieces(opts({ look, size, tyres: 'on' })), off = pieces(opts({ look, size, tyres: 'off' }));
+            const tx = texts(on, d, 0).join('|');
+            assert(/2\.48/.test(tx) && /2\.60/.test(tx) && /24\u00b0C/.test(tx) && /26\u00b0C/.test(tx) && /FRONT L/.test(tx) && /REAR R/.test(tx), tx);
+            assert(!/FRONT L/.test(texts(off, d, 0).join('|')), 'off: no strip');
+            const stripTop = Math.min(...on.filter((p) => /\.ty(FL|FR|RL|RR)\./.test(p.key || '')).map((p) => p.y));
+            const tiles = on.filter((p) => /\.s\d\.card$/.test(p.key || ''));
+            tiles.forEach((p) => assert(p.y + p.h <= stripTop, look + ' ' + size + ': a tile runs into the strip'));
+        }));
+    });
     await check('page: the value, the small text under it and the bar never overlap, at either size, in every style but the arc', () => {
         ['normal', 'large'].forEach((size) => ['bar', 'number'].forEach((style) => {
             const ps = pieces(opts({ size, style, slots: ['oil', 'coolant', 'gearbox', 'consumption', 'tripConsumption', 'iat'] }));

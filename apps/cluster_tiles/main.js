@@ -69,7 +69,7 @@ mgu.run({
         // a Cluster Layouts layout covers the whole panel: the page waits while one shows
         const blockedByLayout = () => presence.active('layouts');
         const options = () => ({
-            look: settings.get('look'), fit: settings.get('fit'), pages: [PAGE], style: settings.get('style'), accent: settings.get('accent'), size: settings.get('size'),
+            look: settings.get('look'), fit: settings.get('fit'), pages: [PAGE], style: settings.get('style'), accent: settings.get('accent'), size: settings.get('size'), tyres: settings.get('tyres'),
             units: { temp: settings.get('tempUnit'), press: settings.get('pressUnit'), speed: settings.get('speedUnit'), torque: settings.get('torqueUnit') },
             warn: { oilHigh: num('oilHigh'), coolantHigh: num('coolantHigh'), iatHigh: num('iatHigh'), gearboxHigh: num('gearboxHigh'), battTempHigh: num('battTempHigh'), lpfpLow: num('lpfpLow') },
             slots: slots(),
