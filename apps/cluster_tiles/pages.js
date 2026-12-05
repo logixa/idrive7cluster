@@ -164,7 +164,7 @@ const consSub = (withUnit) => (d) => {
  * with the readings' own warning levels (pressure too low, tyre too hot).
  */
 const TYRES = [['FL', 'FRONT L'], ['FR', 'FRONT R'], ['RL', 'REAR L'], ['RR', 'REAR R']];
-const STRIP_H = 78, STRIP_GAP = 10;
+const STRIP_H = 74, STRIP_GAP = 8;
 function tyreStrip(group, o, y, h) {
     const gap = 12, w = (BODY.w - gap * 3) / 4, out = [];
     TYRES.forEach((c, i) => {
@@ -177,10 +177,11 @@ function tyreStrip(group, o, y, h) {
             if (i > 0) out.push(hair(id + '.sv', group, x - 6, y + 6, 1, h - 12));
             if (i === 0) out.push(hair(group + '.tyh', group, BODY.x + 10, y - 5, BODY.w - 20, 1));
         } else out.push(card(id + '.card', group, x, y, cw, h));
-        out.push(label(id + '.lbl', group, x + 12, y + 6, Math.round(cw * 0.5), c[1], { h: 14 }));
-        out.push(text(id + '.t', group, x + Math.round(cw * 0.55), y + 5, Math.round(cw * 0.45) - 12, 20, (d) => (tv(d).value === null ? '--' : tv(d).text + '\u00b0C'), (t, d) => ({ color: [levelColour(t, tv(d).level), 1], glow: [acc(t, d), 0.2 * ST.glow] }), { align: 1 }));
-        out.push(text(id + '.p', group, x + 12, y + 30, Math.round(cw * 0.62), h - 36, (d) => pv(d).text, (t, d) => ({ color: [levelColour(t, lvl(d)), 1], glow: [acc(t, d), 0.3 * ST.glow] }), { align: 0 }));
-        out.push(text(id + '.pu', group, x + Math.round(cw * 0.6), y + h - 30, Math.round(cw * 0.4) - 12, 18, (d) => pv(d).unit, plain('dim'), { align: 1, tracking: 0.12 }));
+        // the name and the temperature on a line, the pressure large under them with its unit at the right
+        out.push(label(id + '.lbl', group, x + 12, y + 4, Math.round(cw * 0.5), c[1], { h: 14 }));
+        out.push(text(id + '.t', group, x + Math.round(cw * 0.5), y + 3, Math.round(cw * 0.5) - 12, 20, (d) => (tv(d).value === null ? '--' : tv(d).text + '\u00b0C'), (t, d) => ({ color: [levelColour(t, tv(d).level), 1], glow: [acc(t, d), 0.2 * ST.glow] }), { align: 1 }));
+        out.push(text(id + '.p', group, x + 12, y + 26, Math.round(cw * 0.66), h - 28, (d) => pv(d).text, (t, d) => ({ color: [levelColour(t, lvl(d)), 1], glow: [acc(t, d), 0.3 * ST.glow] }), { align: 0 }));
+        out.push(text(id + '.pu', group, x + Math.round(cw * 0.64), y + h - 22, Math.round(cw * 0.36) - 12, 16, (d) => pv(d).unit, plain('dim'), { align: 1, tracking: 0.12 }));
     });
     return out;
 }
