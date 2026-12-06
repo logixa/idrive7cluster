@@ -106,12 +106,14 @@ function tile(group, key, x, y, w, h, reading, style, o, sub) {
     const big = style === 'number';
     const vy = y + 44;
     // the value (larger at size 'large') leaves room under it for the line of small text and, in bar tiles, the bar
-    const valH = Math.max(24, Math.min(Math.round(Math.min(h * (big ? 0.5 : 0.44), big ? 120 : 96) * k), (big ? y + h - 10 : y + h - 26) - vy - (sub ? 24 + 4 : 4)));
+    const valH = Math.max(24, Math.min(Math.round(Math.min(h * (big ? 0.5 : 0.44), big ? 120 : 96) * k), (big ? y + h - 10 : y + h - 26) - vy - (sub && big ? 24 + 4 : 4)));
     out.push(text(id + '.val', group, x + 14, vy, w - 28, valH, (d) => v(d).text, (t, d) => ({ color: [levelColour(t, v(d).level), 1], glow: [accentOf(t, d), 0.3 * ST.glow] }), { align: 0 }));
-    if (sub) out.push(text(id + '.sub', group, x + 14, vy + valH + 6, w - 28, 18, sub, plain('dim'), { align: 0, tracking: 0.08 }));
+    // a tile with a line of small text (the unit, the fuel flow, the regeneration) gives it the bar's place in the
+    // bar style, so the value keeps the size of the other tiles; in the number style the line sits under the value
+    if (sub) out.push(text(id + '.sub', group, x + 14, big ? vy + valH + 6 : y + h - 26, w - 28, 18, sub, plain('dim'), { align: 0, tracking: 0.08 }));
     const sy = vy + valH + (sub ? 30 : 8), sh = y + h - (big ? 10 : 26) - sy;
-    if (sh >= 18) out.push(spark(id + '.spark', group, x + 10, sy, w - 20, sh, (d) => (v(d).value === null ? null : v(d).frac), accentOf));
-    if (!big) out.push(bar(id + '.bar', group, x + 10, y + h - 22, w - 20, 14, (d) => v(d).frac, barColours(accentOf), { mark: (d) => v(d).warnAt }));
+    if (sh >= 18 && !(sub && !big)) out.push(spark(id + '.spark', group, x + 10, sy, w - 20, sh, (d) => (v(d).value === null ? null : v(d).frac), accentOf));
+    if (!big && !sub) out.push(bar(id + '.bar', group, x + 10, y + h - 22, w - 20, 14, (d) => v(d).frac, barColours(accentOf), { mark: (d) => v(d).warnAt }));
     return out;
 }
 
