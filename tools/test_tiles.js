@@ -256,8 +256,15 @@ const texts = (ps, d, t) => ps.filter((p) => p.kind === 'text').map((p) => (type
         },
         loop() {}, theme: () => themes.theme('m_tricolour'), canvas: (w, h) => new Canvas(w, h),
     };
+    // a profile saved by an older version holds the old fifth tile; it moves to the paired reading once
+    fs.writeFileSync(path.join(ctx.dataDir, 'profiles.json'), JSON.stringify({ abc: { tile5: 'iat', tile1: 'oil' } }));
+    S.tile5 = 'iat';
     require(path.join(APP, 'main.js'));
     await app.start(ctx);
+    await check('app: an older saved fifth tile (intake air) moves to intake air with the battery, once', () => {
+        assert.strictEqual(S.tile5, 'iatBatt');
+        assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ctx.dataDir, 'profiles.json'), 'utf8')).abc.tile5, 'iatBatt');
+    });
     await new Promise((r) => setTimeout(r, 300));
     const effects = () => Array.from(client.layers.values()).filter((l) => l.kind === 'effect');
     const eng = () => require(path.join(APP, 'engine')).startCluster.last;

@@ -100,6 +100,14 @@ mgu.run({
         const PROFILE_FILE = path.join(ctx.dataDir, 'profiles.json');
         let profiles = {}, applying = false, profile = null;
         try { profiles = JSON.parse(fs.readFileSync(PROFILE_FILE, 'utf8')) || {}; } catch (e) { /* none yet */ }
+        // once (version 0.3.3): the fifth tile's old default, intake air alone, moves to intake air with the hybrid battery
+        // (a driver profile saved at the first start has kept the old default as if it were a choice)
+        if (!(profiles.__v >= 2)) {
+            Object.keys(profiles).forEach((id) => { if (profiles[id] && profiles[id].tile5 === 'iat') profiles[id].tile5 = 'iatBatt'; });
+            if (settings.get('tile5') === 'iat') settings.set('tile5', 'iatBatt');
+            profiles.__v = 2;
+            try { fs.writeFileSync(PROFILE_FILE, JSON.stringify(profiles)); } catch (e) { /* read-only */ }
+        }
         const saveProfiles = () => { try { fs.writeFileSync(PROFILE_FILE, JSON.stringify(profiles)); } catch (e) { log.warn('profiles: ' + e); } };
         const snapshot = () => { const o = {}; PROFILE_KEYS.forEach((k) => { o[k] = k.slice(0, 4) === 'tile' ? tileOf(Number(k.slice(4))) : settings.get(k); }); return o; };
         ctx.signals.watch('de.bmw.infotainment.personalization.SessionManager', 'de.bmw.infotainment.personalization.SessionManager', {
