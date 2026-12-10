@@ -50,7 +50,7 @@ function previewSig(d) { let h = 0; for (let i = 0; i < d.length; i += 997) h = 
 const PAGE = 'tiles';
 const TILES = [1, 2, 3, 4, 5, 6];
 // what the tiles show until the settings say otherwise
-const DEFAULT_TILES = ['oil', 'coolant', 'gearbox', 'consumption', 'iat', 'outside'];
+const DEFAULT_TILES = ['oil', 'coolant', 'gearbox', 'consumption', 'iatBatt', 'outside'];
 
 mgu.run({
     async start(ctx) {

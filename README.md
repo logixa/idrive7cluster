@@ -145,3 +145,5 @@ packages and the SDK are never committed.
 **This trip** is counted from when the car wakes up (a trip ends when the car has been off for 10 minutes): the fuel flow and the battery power added up over the distance driven. The car's own trip computer averages (Fuel and trip computer group) are the car's, and may be since delivery or since a reset.
 
 **Tyres.** Under the six tiles a row shows the four tyres (front left, front right, rear left, rear right): the pressure large and the temperature beside it, yellow when the pressure is low or the tyre is hot. Setting *Tyre pressure and temperature*: show under the tiles (default) or off; with it off the six tiles use the whole page again. The readings come from the car's tyre monitor and show once it reports them (often only after the car has driven a while).
+
+**Intake air and battery in one tile.** The fifth tile is split in two by default: I-AIR (intake air temperature) and H-BAT (hybrid battery temperature). It is the reading *Intake air and hybrid battery temperature (two in one tile)*; pick *Intake air temperature* in that tile to get the single tile back.

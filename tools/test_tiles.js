@@ -172,7 +172,7 @@ const texts = (ps, d, t) => ps.filter((p) => p.kind === 'text').map((p) => (type
             const slots = keys.slice(i, i + 6);
             const ps = pieces(opts({ slots }));
             const ts = texts(ps, d, t);
-            slots.forEach((k) => assert(ts.indexOf(view(k, d, metric).short) >= 0, k + ' not named: ' + ts.join('|')));
+            slots.forEach((k) => (READINGS[k].pair ? ['I-AIR', 'H-BAT'] : [view(k, d, metric).short]).forEach((name) => assert(ts.indexOf(name) >= 0, k + ' not named: ' + ts.join('|'))));
         }
     });
     await check('page: the tyre strip shows the four tyres under the tiles, and the tiles keep clear of it', () => {
@@ -281,10 +281,10 @@ const texts = (ps, d, t) => ps.filter((p) => p.kind === 'text').map((p) => (type
     handlers.statusEngineSpeed2({ actualValueRPMEngineCrankshaft: 2000 / 0.25 });
     handlers.statusEngineTemperature({ temperatureEngineDrive: 90 + 48, temperatureEngineOilDrive: 100 + 48 });
     await new Promise((r) => setTimeout(r, 400));
-    await check('app: shown with the six tiles of the settings (oil, coolant, gearbox, consumption, intake air, outside)', () => {
+    await check('app: shown with the six tiles of the settings (oil, coolant, gearbox, consumption, intake air with battery, outside)', () => {
         assert(effects().length > 0 && effects().every((l) => l.opts.visible));
         const ts = names();
-        ['OIL', 'COOLANT', 'GEARBOX', 'INTAKE AIR', 'OUTSIDE'].forEach((n) => assert(ts.indexOf(n) >= 0, n + ': ' + ts.join('|')));
+        ['OIL', 'COOLANT', 'GEARBOX', 'I-AIR', 'H-BAT', 'OUTSIDE'].forEach((n) => assert(ts.indexOf(n) >= 0, n + ': ' + ts.join('|')));
         assert(ts.indexOf('FUEL') >= 0 || ts.indexOf('ELECTRIC') >= 0);
     });
     await check('app: another reading in a tile rebuilds the page with it; Nothing leaves it out', () => {

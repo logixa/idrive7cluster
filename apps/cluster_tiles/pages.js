@@ -78,7 +78,7 @@ const label = (key, group, x, y, w, txt, extra) => { const e = Object.assign({ a
  * two minutes as a trend line and a glowing bar with the warning mark; (style 'number') a larger trend line;
  * (style 'arc') an arc gauge round the value.
  */
-function tile(group, key, x, y, w, h, reading, style, o, sub) {
+function tile(group, key, x, y, w, h, reading, style, o, sub, half) {
     const id = group + '.' + key, k = o.size === 'large' ? 1.2 : 1, r = READINGS[reading] || {};
     const v = (d) => view(reading, d, o.units, o.warn);
     // a unit of more than four characters (L/100KM, KWH/100KM, an extra reading's own) does not fit beside the name:
@@ -89,8 +89,8 @@ function tile(group, key, x, y, w, h, reading, style, o, sub) {
     const accentOf = (t, d) => levelAccent(t, v(d).level);
     // sized to be read at a glance while driving: the page is shrunk to fit between the stock readouts (0.76)
     const out = [card(id + '.card', group, x, y, w, h),
-        icon(id + '.icon', group, x + 12, y + 11, 26, reading === 'consumption' ? (d) => v(d).icon : r.icon || 0, accentOf),
-        label(id + '.lbl', group, x + 46, y + 14, reading === 'consumption' && style !== 'arc' ? w - 60 : w * 0.62, reading === 'consumption' ? (d) => (style !== 'arc' && d.consumptionKind === 'electric' ? 'ELEC KWH/100KM' : v(d).short) : r.short || reading, { h: 20, tracking: 0.1 })];
+        icon(id + '.icon', group, x + (half ? 8 : 12), y + (half ? 12 : 11), half ? 22 : 26, reading === 'consumption' ? (d) => v(d).icon : r.icon || 0, accentOf),
+        half ? label(id + '.lbl', group, x + 36, y + 14, w - 40, (d) => (reading === 'iat' ? 'I-AIR' : reading === 'battTemp' ? 'H-BAT' : r.short)) : label(id + '.lbl', group, x + 46, y + 14, reading === 'consumption' && style !== 'arc' ? w - 60 : w * 0.62, reading === 'consumption' ? (d) => (style !== 'arc' && d.consumptionKind === 'electric' ? 'ELEC KWH/100KM' : v(d).short) : r.short || reading, { h: 20, tracking: 0.1 })];
     if (style === 'arc') {
         // the arc's ends dip below its centre (by R cos 62°): R and the centre keep all of it in the card
         const ah = h - 34, R = Math.min(w / 2 - 26, (ah - 26) / 1.47), cy = 14 + R, T = Math.max(10, R * 0.15);
@@ -102,12 +102,12 @@ function tile(group, key, x, y, w, h, reading, style, o, sub) {
         if (sub) out.push(text(id + '.sub', group, x, vy + valH + 24, w, 14, sub, plain('dim'), { tracking: 0.08 }));
         return out;
     }
-    out.push(text(id + '.unit', group, x + w * 0.62, y + 14, w * 0.38 - 14, 20, (d) => (longUnit(d) ? '' : v(d).unit), plain('dim'), { align: 1, tracking: 0.08 }));
+    out.push(text(id + '.unit', group, x + w * 0.62, y + 14, w * 0.38 - 14, 20, (d) => (half || longUnit(d) ? '' : v(d).unit), plain('dim'), { align: 1, tracking: 0.08 }));
     const big = style === 'number';
     const vy = y + 44;
     // the value (larger at size 'large') leaves room under it for the line of small text and, in bar tiles, the bar
     const valH = Math.max(24, Math.min(Math.round(Math.min(h * (big ? 0.5 : 0.44), big ? 120 : 96) * k), (big ? y + h - 10 : y + h - 26) - vy - (sub && big ? 24 + 4 : 4)));
-    out.push(text(id + '.val', group, x + 14, vy, w - 28, valH, (d) => v(d).text, (t, d) => ({ color: [levelColour(t, v(d).level), 1], glow: [accentOf(t, d), 0.3 * ST.glow] }), { align: 0 }));
+    out.push(text(id + '.val', group, x + 14, vy, w - 28, valH, (d) => (half && v(d).value !== null ? v(d).text + '\u00b0' : v(d).text), (t, d) => ({ color: [levelColour(t, v(d).level), 1], glow: [accentOf(t, d), 0.3 * ST.glow] }), { align: 0 }));
     // a tile with a line of small text (the unit, the fuel flow, the regeneration) gives it the bar's place in the
     // bar style, so the value keeps the size of the other tiles; in the number style the line sits under the value
     if (sub) out.push(text(id + '.sub', group, x + 14, big ? vy + valH + 6 : y + h - 26, w - 28, 18, sub, plain('dim'), { align: 0, tracking: 0.08 }));
@@ -127,7 +127,14 @@ function grid(n, area) {
     return out;
 }
 function slotted(group, keys, style, o, subs, area) {
-    const rects = grid(keys.length, area), out = [].concat(...rects.map((r, i) => tile(group, 's' + i, r.x, r.y, r.w, r.h, keys[i], style, o, subs && subs[i])));
+    const rects = grid(keys.length, area);
+    // a paired reading (two temperatures in one tile) is two half-width tiles side by side
+    const out = [].concat(...rects.map((r, i) => {
+        const pair = READINGS[keys[i]] && READINGS[keys[i]].pair;
+        if (!pair) return tile(group, 's' + i, r.x, r.y, r.w, r.h, keys[i], style, o, subs && subs[i]);
+        const gap = 6, hw = Math.round((r.w - gap) / 2);
+        return [].concat(tile(group, 's' + i + 'a', r.x, r.y, hw, r.h, pair[0], style, o, null, true), tile(group, 's' + i + 'b', r.x + hw + gap, r.y, r.w - hw - gap, r.h, pair[1], style, o, null, true));
+    }));
     if (ST.sep) {
         // hairlines between the tiles instead of boxes round them
         rects.forEach((r, i) => {
@@ -141,7 +148,7 @@ function slotted(group, keys, style, o, subs, area) {
 /* ---------- the page ---------- */
 /* What the engine unit has to be asked for (data.js want(): the keys it reads fast) for a reading on a tile. */
 const NEEDS = {
-    iat: ['iat'], iatRise: ['iat'], gearbox: ['gearbox'], hpfp: ['hpfp'], lpfp: ['lpfp'], boostActual: ['boostActual'], boostTarget: ['boostTarget'],
+    iatBatt: ['iat', 'battTemp'], iat: ['iat'], iatRise: ['iat'], gearbox: ['gearbox'], hpfp: ['hpfp'], lpfp: ['lpfp'], boostActual: ['boostActual'], boostTarget: ['boostTarget'],
     timing: ['timing'], consumption: ['fuelRate'],  fuelCons: ['fuelRate'], fuelRate: ['fuelRate'], maf: ['maf'],
     loadActual: ['loadActual'], loadTarget: ['loadTarget'], throttle: ['throttle'],
 };
