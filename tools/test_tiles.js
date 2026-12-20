@@ -147,6 +147,23 @@ const texts = (ps, d, t) => ps.filter((p) => p.kind === 'text').map((p) => (type
             const tv = require(path.join(APP, 'readings')).view('tripConsumption', Object.assign({}, e, { tripFuelCons: 7.0, tripFuel: 1 }), { temp: 'c', press: 'bar', speed: 'kmh', torque: 'nm' });
             assert.strictEqual(tv.text, '7.0'); assert.strictEqual(tv.unit, 'L/100KM');
             D4.stop();
+            // a battery power far beyond what the car can give (a fit that ran away) stays out of the trip, and a saved
+            // trip with such a sum is not taken up again: the average never shows billions
+            const D5 = startData(ctx, { shown: () => false });
+            h2.statusCarSpeed2({ speedVehicleCentreOfGravity: Math.round(60 / 0.015625) });
+            D5.inject('kw', 1e9); D5.data();
+            for (const end = Date.now() + 80; Date.now() < end;) { /* a little time passes */ }
+            D5.inject('kw', 1e9);
+            e = D5.data();
+            assert(!(Math.abs(e.tripKwh) > 1), 'a 1e9 kW reading went into the trip: ' + e.tripKwh);
+            assert(e.tripElecCons === undefined || Math.abs(e.tripElecCons) <= 150, String(e.tripElecCons));
+            D5.stop();
+            const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trip-'));
+            fs.writeFileSync(path.join(dataDir, 'trip.json'), JSON.stringify({ at: Date.now(), dist: 2, fuel: 0, kwh: 1.35e9 }));
+            const D6 = startData(Object.assign({}, ctx, { dataDir }), { shown: () => false });
+            e = D6.data();
+            assert(!(Math.abs(e.tripKwh) > 1), 'a saved trip with billions of kWh was taken up: ' + e.tripKwh);
+            D6.stop();
         } finally { D.stop(); }
     });
 

@@ -487,9 +487,18 @@ function startData(ctx, opts) {
      */
     const TRIP_FILE = ctx.dataDir ? require('path').join(ctx.dataDir, 'trip.json') : null;
     const trip = { dist: 0, fuel: 0, kwh: 0, last: 0, offAt: 0, saved: 0 };
+    /* What a trip can be: the battery's power stays within TRIP_KW_MAX (a G31 530e gives about 100 kW and takes back
+     * about 80), and the averages within TRIP_CONS_MAX. A reading beyond it (a fit that ran away, a bad frame) is left
+     * out of the sums, and a saved trip that is beyond it is dropped, so one bad value can't ruin the average. */
+    const TRIP_KW_MAX = 250, TRIP_CONS_MAX = 150;
+    const tripSane = (dist, fuel, kwh) => {
+        if (![dist, fuel, kwh].every((v) => v === undefined || isNum(v))) return false;
+        if (!(dist > 0.5)) return true;
+        return Math.abs((kwh || 0) / dist * 100) <= TRIP_CONS_MAX && Math.abs((fuel || 0) / dist * 100) <= TRIP_CONS_MAX;
+    };
     try {
         const j = TRIP_FILE && JSON.parse(require('fs').readFileSync(TRIP_FILE, 'utf8'));
-        if (j && Date.now() - j.at < 600000) { trip.dist = j.dist || 0; trip.fuel = j.fuel || 0; trip.kwh = j.kwh || 0; }
+        if (j && Date.now() - j.at < 600000 && tripSane(j.dist, j.fuel, j.kwh)) { trip.dist = j.dist || 0; trip.fuel = j.fuel || 0; trip.kwh = j.kwh || 0; }
     } catch (e) { /* none yet */ }
     function tripOf(o, t) {
         const on = awake.on();
@@ -503,12 +512,13 @@ function startData(ctx, opts) {
             trip.dist += sp * h;
             const lph = isNum(o.fuelRate) ? o.fuelRate : isNum(o.carFuelCons) && sp > 5 ? o.carFuelCons / 100 * sp : undefined;
             if (isNum(lph) && o.engineOn !== false) trip.fuel += lph * h;
-            if (isNum(o.kw)) trip.kwh += o.kw * h;
+            if (isNum(o.kw) && Math.abs(o.kw) <= TRIP_KW_MAX) trip.kwh += o.kw * h;
         }
         trip.last = t;
         o.tripDist = trip.dist; o.tripFuel = trip.fuel; o.tripKwh = trip.kwh;
-        o.tripFuelCons = trip.dist > 0.5 ? trip.fuel / trip.dist * 100 : undefined;
-        o.tripElecCons = trip.dist > 0.5 ? trip.kwh / trip.dist * 100 : undefined;
+        const avg = (v) => (trip.dist > 0.5 && isNum(v) && Math.abs(v / trip.dist * 100) <= TRIP_CONS_MAX ? v / trip.dist * 100 : undefined);
+        o.tripFuelCons = avg(trip.fuel);
+        o.tripElecCons = avg(trip.kwh);
         if (TRIP_FILE && t - trip.saved > 30000) {
             trip.saved = t;
             try { require('fs').writeFileSync(TRIP_FILE, JSON.stringify({ at: Date.now(), dist: trip.dist, fuel: trip.fuel, kwh: trip.kwh })); } catch (e) { /* read-only */ }
